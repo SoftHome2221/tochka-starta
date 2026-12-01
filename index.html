@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Интерактивная 3D-модель проекта благоустройства пешеходного пространства вдоль кампуса СПбГУТ.">
+  <meta name="theme-color" content="#f3efe5">
+  <meta property="og:title" content="Точка старта. На пути к знаниям">
+  <meta property="og:description" content="Интерактивная 3D-модель благоустройства пространства вдоль кампуса СПбГУТ.">
+  <title>Точка старта. На пути к знаниям</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#model">Перейти к модели</a>
+  <header class="masthead shell">
+    <a class="identity" href="./"><span class="marker" aria-hidden="true"></span>СПбГУТ <span class="identity-group">/ ИСТ-331</span></a>
+    <nav aria-label="Разделы страницы">
+      <a href="#model">3D-модель</a>
+      <a href="#authors">Авторы</a>
+    </nav>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Точка старта.<br><span>На пути к знаниям</span></h1>
+      <p>Проект благоустройства пешеходного пространства вдоль кампуса СПбГУТ.</p>
+    </section>
+    <section id="model" class="model-section" aria-labelledby="model-title">
+      <div class="model-heading">
+        <h2 id="model-title">Интерактивная модель</h2>
+        <div class="views" aria-label="Управление видом">
+          <button type="button" id="top-view" disabled>Сверху</button>
+          <button type="button" id="reset-view" disabled>Сбросить вид</button>
+        </div>
+      </div>
+      <div class="stage">
+        <model-viewer id="campus"
+          data-src="./assets/campus.glb"
+          poster="./assets/preview.webp"
+          alt="3D-модель благоустройства вдоль кампуса СПбГУТ с навесами, пешеходной дорожкой и зелёной зоной"
+          aria-describedby="model-help"
+          camera-controls
+          disable-tap
+          interaction-prompt="none"
+          pan-sensitivity="0.65"
+          touch-action="pan-y"
+          loading="eager"
+          environment-image="neutral"
+          exposure="0.98"
+          camera-target="126m 2m -9m"
+          camera-orbit="173deg 43deg 315m"
+          min-camera-orbit="auto 5deg 18m"
+          max-camera-orbit="auto 83deg 640m"
+          field-of-view="34deg"
+          min-field-of-view="18deg"
+          max-field-of-view="48deg">
+          <img slot="poster" class="poster" src="./assets/preview.webp" alt="">
+          <div class="progress" slot="progress-bar" aria-hidden="true"><div id="progress-value"></div></div>
+        </model-viewer>
+        <p class="status" id="model-status" role="status">Загружается 3D-модель…</p>
+        <noscript><p class="status">Для просмотра 3D-модели включите JavaScript.</p></noscript>
+      </div>
+      <p id="model-help" class="model-help">
+        <span class="mouse-help">Перетаскивайте мышью для вращения, крутите колёсико для приближения. Правая кнопка мыши смещает фокус вдоль участка.</span>
+        <span class="touch-help">Проведите пальцем вбок, чтобы повернуть модель. Разведите два пальца, чтобы приблизить.</span>
+      </p>
+    </section>
+    <footer id="authors" class="credits" aria-labelledby="authors-title">
+      <div>
+        <h2 id="authors-title">Авторы проекта</h2>
+        <p>Группа ИСТ-331</p>
+      </div>
+      <ul>
+        <li>Орлова Д.Н.</li>
+        <li>Костюк К.А.</li>
+        <li>Числова Е.В.</li>
+      </ul>
+    </footer>
+  </main>
+</body>
+</html>
