@@ -2,15 +2,15 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Интерактивная 3D-модель проекта благоустройства пешеходного пространства вдоль кампуса СПбГУТ.">
   <meta name="theme-color" content="#f4f1e9">
   <meta property="og:title" content="Точка старта. На пути к знаниям">
   <meta property="og:description" content="Интерактивная 3D-модель благоустройства пространства вдоль кампуса СПбГУТ.">
   <title>Точка старта. На пути к знаниям</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=3">
-  <script type="module" src="./site.js?v=3"></script>
+  <link rel="stylesheet" href="./styles.css?v=4">
+  <script type="module" src="./site.js?v=4"></script>
 </head>
 <body>
   <a class="skip" href="#model">Перейти к модели</a>
@@ -25,7 +25,7 @@
   <main class="shell">
     <section class="intro" aria-labelledby="title">
       <h1 id="title"><span>Точка старта.</span> <span>На пути к знаниям</span></h1>
-      <p>Проект благоустройства пешеходной зоны у СПбГУТ.</p>
+      <p>Проект благоустройства пешеходной зоны у СПбГУТ</p>
     </section>
 
     <section id="model" class="explorer" aria-label="Прогулка по участку">
@@ -45,7 +45,13 @@
       <div class="viewer">
         <div class="viewer-bar">
           <h2>Прогулка по участку</h2>
-          <button type="button" id="expand-view" class="tool-button" aria-expanded="false" aria-controls="model">Развернуть</button>
+          <div class="viewer-actions">
+            <div class="light-switch" role="group" aria-label="Время суток">
+              <button type="button" data-lighting="day" aria-pressed="true" disabled>День</button>
+              <button type="button" data-lighting="night" aria-pressed="false" disabled>Ночь</button>
+            </div>
+            <button type="button" id="expand-view" class="tool-button" aria-expanded="false" aria-controls="model">Развернуть</button>
+          </div>
         </div>
         <div class="stage" id="walk-stage" data-model="./assets/campus.glb?v=2">
           <img class="poster" src="./assets/preview.webp" alt="">

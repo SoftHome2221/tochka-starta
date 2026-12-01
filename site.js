@@ -1,3 +1,4 @@
+import { createLighting } from './walk-lighting.js?v=1';
 import { createNavigation, checkpointPose, EYE_HEIGHT, MAX_LIFT } from './walk-navigation.js?v=3';
 
 const explorer = document.querySelector('.explorer');
@@ -14,6 +15,7 @@ const liftButtons = [...document.querySelectorAll('[data-lift]')];
 const heightIndicator = document.querySelector('#walk-height');
 const boundary = document.querySelector('#walk-limit');
 const expand = document.querySelector('#expand-view');
+const lightButtons = [...document.querySelectorAll('[data-lighting]')];
 const outsideExplorer = document.querySelectorAll('.skip, .masthead, .intro, .credits');
 const mobileControls = matchMedia('(pointer: coarse), (max-width: 48rem)');
 const controls = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight']);
@@ -24,6 +26,7 @@ const joystick = { x: 0, y: 0, pointer: null };
 let pointerLook = null;
 let walk;
 let navigation;
+let lighting;
 let checkpoints;
 let selectedCheckpoint = 'start';
 let needsRender = true;
@@ -31,6 +34,8 @@ let lastTime = 0;
 let blockedTime = 0;
 let displayedLift = -1;
 let viewScrollPosition = 0;
+let nativeFullscreen = false;
+let fullscreenTransition = false;
 
 const MAX_STEP_TIME = 1 / 90;
 const CLAMP_PITCH = Math.PI / 3;
@@ -103,15 +108,64 @@ function setExpanded(open) {
   if (!open) window.scrollTo(0, viewScrollPosition);
 }
 
-expand.addEventListener('click', () => {
-  const open = !explorer.classList.contains('is-expanded');
-  setExpanded(open);
-  if (open && walk && !mobileControls.matches) canvas.focus({ preventScroll: true });
+function fullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement;
+}
+
+function restoreViewer() {
+  if (explorer.classList.contains('is-expanded')) setExpanded(false);
+  expand.focus({ preventScroll: true });
+}
+
+function syncFullscreen() {
+  if (fullscreenElement() === explorer) {
+    nativeFullscreen = true;
+  } else if (nativeFullscreen) {
+    nativeFullscreen = false;
+    restoreViewer();
+  }
+}
+
+async function closeViewer() {
+  if (fullscreenElement() === explorer) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    try {
+      await exit.call(document);
+    } catch {
+      return;
+    }
+  }
+  restoreViewer();
+}
+
+expand.addEventListener('click', async () => {
+  if (fullscreenTransition) return;
+  fullscreenTransition = true;
+  try {
+    if (explorer.classList.contains('is-expanded')) {
+      await closeViewer();
+      return;
+    }
+
+    setExpanded(true);
+    const request = explorer.requestFullscreen || explorer.webkitRequestFullscreen;
+    if (request) {
+      try {
+        await request.call(explorer);
+      } catch {
+        // The fixed viewport layout also works when native fullscreen is denied.
+      }
+    }
+    if (walk && !mobileControls.matches) canvas.focus({ preventScroll: true });
+  } finally {
+    fullscreenTransition = false;
+  }
 });
+document.addEventListener('fullscreenchange', syncFullscreen);
+document.addEventListener('webkitfullscreenchange', syncFullscreen);
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && explorer.classList.contains('is-expanded')) {
-    setExpanded(false);
-    expand.focus();
+    void closeViewer();
   }
 });
 
@@ -120,6 +174,22 @@ checkpointList.addEventListener('click', (event) => {
   if (button) goToCheckpoint(button.dataset.checkpoint, true);
 });
 startPoint.addEventListener('click', () => goToCheckpoint('start', true));
+
+for (const button of lightButtons) {
+  button.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && document.activeElement === canvas) event.preventDefault();
+  });
+  button.addEventListener('click', () => {
+    const mode = button.dataset.lighting;
+    if (!lighting || stage.dataset.lighting === mode) return;
+    lighting.setMode(mode);
+    stage.dataset.lighting = mode;
+    for (const option of lightButtons) {
+      option.setAttribute('aria-pressed', String(option === button));
+    }
+    needsRender = true;
+  });
+}
 points.addEventListener('change', () => goToCheckpoint(points.value || 'start'));
 
 enter.addEventListener('click', () => canvas.focus({ preventScroll: true }));
@@ -259,7 +329,7 @@ function updateMovement(dt) {
 async function startWalk() {
   showStatus('Загружается 3D-модель…');
   const [engine, mapResponse] = await Promise.all([
-    import('./vendor/walk-engine.min.js?v=1'),
+    import('./vendor/walk-engine.min.js?v=2'),
     fetch('./assets/walk-map.json?v=1'),
   ]);
   if (!mapResponse.ok) throw new Error('Route map unavailable');
@@ -270,19 +340,11 @@ async function startWalk() {
   const renderer = new engine.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
   renderer.toneMapping = engine.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-
   const scene = new engine.Scene();
-  scene.background = new engine.Color('#c0dbeb');
-  scene.fog = new engine.Fog('#c0dbeb', 180, 850);
-  scene.add(new engine.HemisphereLight('#e4f0ff', '#abb28d', 1.32));
-  const sun = new engine.DirectionalLight('#fff0d6', 2.05);
-  sun.position.set(65, 130, -95);
-  scene.add(sun);
+  lighting = createLighting(engine, scene, renderer);
   const environment = new engine.RoomEnvironment();
   const pmrem = new engine.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(environment, 0.04).texture;
-  scene.environmentIntensity = 0.67;
   environment.dispose();
   pmrem.dispose();
 
@@ -296,6 +358,7 @@ async function startWalk() {
       if (total) showStatus('Загружается 3D-модель… ' + Math.round(100 * loaded / total) + '%');
     });
     scene.add(result.scene);
+    lighting.registerModel(result.scene);
   } finally {
     decoder.dispose();
   }
@@ -304,7 +367,10 @@ async function startWalk() {
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height) return;
     camera.aspect = width / height;
-    camera.fov = width < height ? 68 : 61;
+    const mobileView = mobileControls.matches || width < height;
+    const mobileHorizontalHalfAngle = 44 * Math.PI / 180;
+    const verticalField = 2 * Math.atan(Math.tan(mobileHorizontalHalfAngle) / camera.aspect) * 180 / Math.PI;
+    camera.fov = mobileView ? clamp(verticalField, 55, 112) : 61;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
     needsRender = true;
@@ -323,6 +389,7 @@ async function startWalk() {
         height + Math.sin(walk.pitch),
         walk.z - Math.cos(walk.yaw) * cosPitch,
       );
+      lighting.follow(walk.x, walk.z);
       renderer.render(scene, camera);
       needsRender = false;
     }
@@ -334,6 +401,8 @@ async function startWalk() {
   canvas.hidden = false;
   touch.hidden = false;
   heightIndicator.hidden = false;
+  stage.dataset.lighting = 'day';
+  for (const button of lightButtons) button.disabled = false;
   enter.hidden = false;
   stage.querySelector('.poster').hidden = true;
   status.hidden = true;

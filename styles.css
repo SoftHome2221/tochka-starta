@@ -16,7 +16,10 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; }
+body {
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 a { color: inherit; }
 button, select { font: inherit; }
 button, a, select { -webkit-tap-highlight-color: transparent; }
@@ -150,6 +153,38 @@ nav a:hover { text-decoration: underline; text-underline-offset: .25rem; }
 }
 
 .viewer-bar h2 { margin: 0; font-size: 1rem; font-weight: 690; }
+
+.viewer-actions { display: flex; align-items: center; gap: .55rem; }
+.light-switch {
+  display: inline-flex;
+  border: 1px solid #87969a;
+  border-radius: .42rem;
+  padding: .16rem;
+  background: #101c25;
+}
+.light-switch button {
+  min-height: 2.3rem;
+  padding: .25rem .68rem;
+  border: 0;
+  border-radius: .26rem;
+  background: transparent;
+  color: #fffaf1;
+  font-size: .88rem;
+  font-weight: 640;
+}
+.light-switch button:not(:disabled):hover { background: #384b56; }
+.light-switch button[aria-pressed="true"],
+.light-switch button[aria-pressed="true"]:not(:disabled):hover {
+  color: #18262f;
+  background: #f5dfc7;
+}
+.light-switch button[data-lighting="night"][aria-pressed="true"],
+.light-switch button[data-lighting="night"][aria-pressed="true"]:not(:disabled):hover {
+  color: #191f34;
+  background: #d3ddf8;
+}
+.light-switch button:focus-visible { outline-color: var(--warm); }
+.stage[data-lighting="night"] { background: #0b152d; }
 
 .tool-button {
   min-height: 2.75rem;
@@ -288,16 +323,36 @@ nav a:hover { text-decoration: underline; text-underline-offset: .25rem; }
 body.show-expanded-view { overflow: hidden; }
 .explorer.is-expanded {
   position: fixed;
-  z-index: 5;
+  z-index: 20;
   inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  grid-template-areas: "viewer";
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   border: 0;
   border-radius: 0;
+  background: #0b152d;
 }
 
-.is-expanded .view-options { overflow-y: auto; }
-.is-expanded .viewer { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
+.explorer::backdrop { background: #0b152d; }
+.is-expanded .view-options,
+.is-expanded .model-help,
+.is-expanded .viewer-bar h2 { display: none; }
+.is-expanded .viewer { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .is-expanded #walk-canvas { height: 100%; }
+.is-expanded .walk-touch {
+  inset-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
+  inset-block-end: max(.75rem, env(safe-area-inset-bottom));
+}
+
+.is-expanded .height-indicator {
+  inset-inline-start: max(.7rem, env(safe-area-inset-left));
+  inset-block-start: max(.7rem, env(safe-area-inset-top));
+}
+
 
 @media (max-width: 65rem) {
   .shell { width: calc(100% - 3rem); }
@@ -340,8 +395,7 @@ body.show-expanded-view { overflow: hidden; }
     font-weight: 650;
     text-overflow: ellipsis;
   }
-  #walk-canvas { height: clamp(22rem, 58svh, 33rem); }
-  .explorer.is-expanded { grid-template-rows: auto minmax(0, 1fr); }
+  #walk-canvas { height: clamp(15rem, 74vw, 23rem); }
 }
 
 @media (max-width: 33rem) {
@@ -377,4 +431,36 @@ kbd { font: inherit; font-weight: 680; color: var(--ink); }
   .walk-limit { inset-block-end: 7rem; }
   .mouse-help { display: none; }
   .touch-help { display: inline; }
+}
+
+@media (max-width: 37.5rem) {
+  .viewer-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .32rem .55rem; }
+  .viewer-actions { display: contents; }
+  .viewer-bar h2 { grid-column: 1; grid-row: 1; }
+  #expand-view { grid-column: 2; grid-row: 1; }
+  .light-switch { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+  .light-switch button { min-height: 2.75rem; }
+}
+
+.is-expanded .viewer-bar {
+  position: absolute;
+  z-index: 4;
+  inset: max(.6rem, env(safe-area-inset-top)) max(.6rem, env(safe-area-inset-right)) auto auto;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.is-expanded .viewer-actions {
+  display: flex;
+  padding: .2rem;
+  border-radius: .5rem;
+  background: #18262fea;
+  pointer-events: auto;
+}
+@media (max-width: 24rem) {
+  .is-expanded .height-indicator {
+    inset-block-start: calc(max(.6rem, env(safe-area-inset-top)) + 3.35rem);
+  }
 }
