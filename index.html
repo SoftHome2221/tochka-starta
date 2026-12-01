@@ -9,8 +9,8 @@
   <meta property="og:description" content="Интерактивная 3D-модель благоустройства пространства вдоль кампуса СПбГУТ.">
   <title>Точка старта. На пути к знаниям</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <script type="module" src="./site.js?v=2"></script>
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script type="module" src="./site.js?v=3"></script>
 </head>
 <body>
   <a class="skip" href="#model">Перейти к модели</a>
@@ -28,75 +28,46 @@
       <p>Проект благоустройства пешеходной зоны у СПбГУТ.</p>
     </section>
 
-    <section id="model" class="explorer" aria-label="Интерактивная 3D-модель">
-      <aside class="view-options" aria-label="Ракурсы и точки маршрута">
-        <div class="overview" role="group" aria-label="Ракурсы">
-          <button type="button" class="view-button" data-view="overview" aria-pressed="true" disabled>Общий вид</button>
-          <button type="button" class="view-button" data-view="top" aria-pressed="false" disabled>Сверху</button>
-        </div>
-
+    <section id="model" class="explorer" aria-label="Прогулка по участку">
+      <aside class="view-options" aria-label="Контрольные точки маршрута">
+        <button type="button" class="view-button start-point" data-checkpoint="start" aria-pressed="true" disabled>Начало маршрута</button>
         <div class="route-list">
-          <h2>Точки маршрута</h2>
-          <ul>
-            <li><button type="button" class="view-button" data-view="stand" aria-pressed="false" disabled>Информационная стойка</button></li>
-            <li><button type="button" class="view-button" data-view="swings" aria-pressed="false" disabled>Качели</button></li>
-            <li><button type="button" class="view-button" data-view="canopies" aria-pressed="false" disabled>Навесы и скамьи</button></li>
-            <li><button type="button" class="view-button" data-view="quiet" aria-pressed="false" disabled>Тихая зона</button></li>
-            <li><button type="button" class="view-button" data-view="bikes" aria-pressed="false" disabled>Велопарковка</button></li>
-          </ul>
+          <h2>Контрольные точки</h2>
+          <ul id="checkpoints"></ul>
         </div>
-
         <div class="route-picker">
-          <select id="route-point" aria-label="Точки маршрута" disabled>
-            <option value="">Точки маршрута</option>
-            <option value="stand">Информационная стойка</option>
-            <option value="swings">Качели</option>
-            <option value="canopies">Навесы и скамьи</option>
-            <option value="quiet">Тихая зона</option>
-            <option value="bikes">Велопарковка</option>
+          <select id="route-point" aria-label="Контрольные точки" disabled>
+            <option value="">Контрольные точки</option>
           </select>
         </div>
       </aside>
 
       <div class="viewer">
         <div class="viewer-bar">
-          <h2>3D-модель участка</h2>
+          <h2>Прогулка по участку</h2>
           <button type="button" id="expand-view" class="tool-button" aria-expanded="false" aria-controls="model">Развернуть</button>
         </div>
-        <div class="stage">
-          <model-viewer id="campus"
-            data-src="./assets/campus.glb?v=2"
-            poster="./assets/preview.webp"
-            alt="3D-модель благоустройства вдоль кампуса СПбГУТ с навесами, пешеходной дорожкой и зелёной зоной"
-            aria-describedby="model-help"
-            camera-controls
-            disable-tap
-            interaction-prompt="none"
-            pan-sensitivity="0.65"
-            touch-action="pan-y"
-            loading="eager"
-            environment-image="neutral"
-            exposure="0.98"
-            camera-target="126m 2m -9m"
-            camera-orbit="173deg 43deg 315m"
-            min-camera-orbit="auto 5deg 18m"
-            max-camera-orbit="auto 83deg 640m"
-            field-of-view="34deg"
-            min-field-of-view="18deg"
-            max-field-of-view="48deg">
-            <img slot="poster" class="poster" src="./assets/preview.webp" alt="">
-            <div class="progress" slot="progress-bar" aria-hidden="true"><div id="progress-value"></div></div>
-          </model-viewer>
-          <div class="zoom" role="group" aria-label="Масштаб">
-            <button type="button" data-zoom="4" aria-label="Приблизить" disabled>+</button>
-            <button type="button" data-zoom="-4" aria-label="Отдалить" disabled>−</button>
+        <div class="stage" id="walk-stage" data-model="./assets/campus.glb?v=2">
+          <img class="poster" src="./assets/preview.webp" alt="">
+          <canvas id="walk-canvas" tabindex="0" aria-label="3D-прогулка от первого лица" aria-describedby="model-help" hidden></canvas>
+          <p class="height-indicator" id="walk-height" hidden>Уровень дорожки</p>
+          <p class="walk-limit" id="walk-limit" hidden>Дальше пройти нельзя</p>
+          <button type="button" class="walk-start" id="walk-start" hidden>Начать прогулку</button>
+          <div class="walk-touch" id="walk-touch" hidden>
+            <div class="joystick" id="walk-stick" aria-hidden="true">
+              <span class="joystick-thumb"></span>
+            </div>
+            <div class="elevation-controls" role="group" aria-label="Управление высотой">
+              <button type="button" data-lift="1" aria-label="Подняться">↑</button>
+              <button type="button" data-lift="-1" aria-label="Опуститься">↓</button>
+            </div>
           </div>
           <p class="status" id="model-status" role="status" hidden></p>
-          <noscript><p class="status">Для просмотра 3D-модели включите JavaScript.</p></noscript>
+          <noscript><p class="status">Для прогулки включите JavaScript.</p></noscript>
         </div>
         <p id="model-help" class="model-help">
-          <span class="mouse-help">Перетаскивание — вращение · Колесо — масштаб · Правая кнопка — смещение</span>
-          <span class="touch-help">Проведите пальцем для вращения. Разведите два пальца или нажмите «+», чтобы приблизить.</span>
+          <span class="mouse-help"><kbd>↑</kbd> <kbd>↓</kbd> шагать <span class="help-divider">·</span> <kbd>←</kbd> <kbd>→</kbd> поворачивать <span class="help-divider">·</span> <kbd>Пробел</kbd> вверх <span class="help-divider">·</span> <kbd>Shift</kbd> вниз <span class="help-divider">·</span> мышью — смотреть</span>
+          <span class="touch-help">Джойстик — ходьба и поворот. Смахивайте по сцене, чтобы осмотреться. Кнопки ↑ и ↓ меняют высоту.</span>
         </p>
       </div>
     </section>
