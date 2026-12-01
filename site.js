@@ -86,11 +86,28 @@ function clearInput() {
   pointerLook = null;
 }
 
+function checkpointForViewport(checkpoint) {
+  if (!mobileControls.matches) return checkpoint;
+  const [x, z] = checkpoint.position;
+  const dx = x - checkpoint.look[0];
+  const dz = z - checkpoint.look[1];
+  const distance = Math.hypot(dx, dz);
+  if (!distance || distance >= 5.1) return checkpoint;
+
+  const extraDistance = Math.min(1.4, 5.1 - distance);
+  for (const fraction of [1, 0.75, 0.5, 0.25]) {
+    const scale = extraDistance * fraction / distance;
+    const position = [x + dx * scale, z + dz * scale];
+    if (navigation.canOccupy(...position, 0)) return { ...checkpoint, position };
+  }
+  return checkpoint;
+}
+
 function goToCheckpoint(id, focusCanvas = false) {
   const checkpoint = checkpoints.get(id);
   if (!checkpoint) return;
   clearInput();
-  walk = checkpointPose(navigation, checkpoint);
+  walk = checkpointPose(navigation, checkpointForViewport(checkpoint));
   blockedTime = 0;
   boundary.hidden = true;
   markCheckpoint(id);
