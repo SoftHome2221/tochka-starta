@@ -372,7 +372,10 @@ async function startWalk() {
   const loader = new engine.GLTFLoader().setDRACOLoader(decoder);
   try {
     const result = await loader.loadAsync(stage.dataset.model, ({ loaded, total }) => {
-      if (total) showStatus('Загружается 3D-модель… ' + Math.round(100 * loaded / total) + '%');
+      if (total) {
+        const percent = Math.min(100, Math.round(100 * loaded / total));
+        showStatus('Загружается 3D-модель… ' + percent + '%');
+      }
     });
     scene.add(result.scene);
     lighting.registerModel(result.scene);
